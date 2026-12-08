@@ -17,7 +17,13 @@ import jsonlines
 
 from icl import OBJECT_PLACEMENTS_SOLVED_EXAMPLES, OBJECT_PLACEMENTS_SOLVED_EXAMPLES_2, OBJECT_PLACEMENTS_SOLVED_EXAMPLES_3, OBJECT_PLACEMENTS_SOLVED_EXAMPLES_COTLESS, OBJECT_PLACEMENTS_SOLVED_EXAMPLES_2_COTLESS, OBJECT_PLACEMENTS_SOLVED_EXAMPLES_3_COTLESS
 from icl import TEAM_ALLOCATION_SOLVED_EXAMPLES, TEAM_ALLOCATION_SOLVED_EXAMPLES_2, TEAM_ALLOCATION_SOLVED_EXAMPLES_3, TEAM_ALLOCATION_SOLVED_EXAMPLES_COTLESS, TEAM_ALLOCATION_SOLVED_EXAMPLES_2_COTLESS, TEAM_ALLOCATION_SOLVED_EXAMPLES_3_COTLESS
-from mm_icl import murder_mystery_solved_ex, murder_mystery_solved_ex_2, murder_mystery_solved_ex_3, murder_mystery_solved_ex_cotless, murder_mystery_solved_ex_2_cotless, murder_mystery_solved_ex_3_cotless
+# The murder-mystery few-shot examples (mm_icl.py) are not part of this release, and the
+# ReFeri tasks use only object placements and team allocation, so don't require them at import.
+try:
+    from mm_icl import murder_mystery_solved_ex, murder_mystery_solved_ex_2, murder_mystery_solved_ex_3, murder_mystery_solved_ex_cotless, murder_mystery_solved_ex_2_cotless, murder_mystery_solved_ex_3_cotless
+except ImportError:
+    murder_mystery_solved_ex = murder_mystery_solved_ex_2 = murder_mystery_solved_ex_3 = None
+    murder_mystery_solved_ex_cotless = murder_mystery_solved_ex_2_cotless = murder_mystery_solved_ex_3_cotless = None
 
 
 class MuSRDataset(ReasoningDataset):
@@ -85,6 +91,8 @@ class MuSRDataset(ReasoningDataset):
         return examples
 
     def build_mm_user_context(self, choices, context, question, use_cot=True, few_shot=False):
+        if few_shot and murder_mystery_solved_ex is None:
+            raise ImportError("few-shot murder-mystery prompts need mm_icl.py from the MuSR repository")
         if few_shot:
             if use_cot:
                 return f"""
