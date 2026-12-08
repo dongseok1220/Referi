@@ -65,10 +65,16 @@ def calculate_cross_entropy_loss_with_topk(
     top_k: int = 2,
 ):
     combined_input = prompt + answer
-    combined_ids = tokenizer(combined_input, return_tensors="pt").input_ids.to(device)
-
-    prompt_ids = tokenizer(prompt, return_tensors="pt").input_ids
-    prompt_len = prompt_ids.shape[1]
+    if getattr(tokenizer, "is_fast", False):
+        enc = tokenizer(combined_input, return_tensors="pt", return_offsets_mapping=True)
+        # Count only the tokens that lie inside the prompt. Tokenizing the prompt on its own
+        # can over-count: a trailing space ("A: ") merges with the first answer word
+        # (" Let"), and that answer token would be masked out.
+        prompt_len = int((enc.offset_mapping[0, :, 1] <= len(prompt)).sum())
+        combined_ids = enc.input_ids.to(device)
+    else:
+        combined_ids = tokenizer(combined_input, return_tensors="pt").input_ids.to(device)
+        prompt_len = tokenizer(prompt, return_tensors="pt").input_ids.shape[1]
 
     labels = combined_ids.clone()
     labels[:, :prompt_len] = -100
